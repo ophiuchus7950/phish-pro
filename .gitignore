@@ -24,3 +24,6 @@ Thumbs.db
 # Trained-model artifacts (models are retrained from scratch)
 *.pkl
 *.joblib
+
+# Dataset: data/phishpro_urls.csv is tracked in git
+# (regenerate with scripts/fetch_real_data.py)
