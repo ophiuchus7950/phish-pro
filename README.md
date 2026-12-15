@@ -221,9 +221,3 @@ from scratch on every run — there is no saved model file.
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
-## Acknowledgements
-
-Extracted and cleaned from the original single-cell Google Colab notebook
-(`Untitled18.ipynb`). The 76.2% figure is the accuracy reported by the paper
-this experiment set out to compare against; that paper is not reproduced here.
