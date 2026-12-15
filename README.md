@@ -129,6 +129,7 @@ phishpro/
 ├── requirements.txt
 ├── pyproject.toml                     # Ruff + pytest configuration
 ├── .github/workflows/ci.yml           # Lint + tests + quick smoke run
+├── extension/                       # Chromium MV3 browser extension (see below)
 └── LICENSE
 ```
 
@@ -269,6 +270,18 @@ Private/loopback targets are refused by default.
 | SVM | RBF kernel, C=10 (scaled pipeline, seeded probabilities) |
 | Logistic Regression | C=1.0, max_iter 1000 (scaled pipeline) |
 | Neural Network | MLP (128, 64, 32), Adam, max_iter 500 (scaled pipeline) |
+
+## Browser extension
+
+An unpacked Chromium (Chrome/Edge/Brave) MV3 extension lives in
+[`extension/`](extension/README.md): popup verdict for the current tab plus a
+page-link scan that outlines and badges suspicious links. It runs the same
+34-feature logistic-regression model locally in the browser (weights exported
+by `scripts/export_extension_model.py`; JS/Python feature parity verified
+bit-for-bit) and makes no network requests. Load it via
+`chrome://extensions` → Developer mode → **Load unpacked** → this repo's
+`extension/` folder. Details, privacy notes, and limitations:
+[`extension/README.md`](extension/README.md).
 
 ## Limitations & responsible use
 

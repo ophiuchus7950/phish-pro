@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhishPro URL Scanner</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="pp-popup">
+  <header class="pp-header">
+    <svg class="pp-logo" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 2l8 3v6c0 5-3.5 9.4-8 11C8.5 20.4 5 16 5 11V5l7-3z" fill="#0072B2"/>
+      <path d="M12 4.2l5.6 2.1V11c0 3.9-2.4 7.3-5.6 8.7C8.8 18.3 6.4 14.9 6.4 11V6.3L12 4.2z" fill="#ffffff" opacity="0.92"/>
+      <path d="M12 6.4l3.8 1.4V11c0 2.8-1.6 5.2-3.8 6.4C9.8 16.2 8.2 13.8 8.2 11V7.8L12 6.4z" fill="#0072B2"/>
+    </svg>
+    <div class="pp-header-text">
+      <h1>PhishPro</h1>
+      <p class="pp-subtitle">URL phishing scanner</p>
+    </div>
+    <span id="pp-header-verdict-pill" class="pp-header-pill" aria-hidden="true">Checking</span>
+  </header>
+
+  <section id="pp-verdict-banner" class="pp-banner pp-banner--loading" role="status" aria-live="polite" aria-atomic="true">
+    <span id="pp-verdict-icon" class="pp-banner-icon" aria-hidden="true">&#8230;</span>
+    <div class="pp-banner-text">
+      <span id="pp-verdict-label" class="pp-banner-label">Checking this page</span>
+      <p id="pp-verdict-detail" class="pp-banner-detail">Scoring the current URL locally.</p>
+    </div>
+  </section>
+  <button id="pp-retry-btn" class="pp-retry" type="button" hidden>Retry</button>
+
+  <section class="pp-probs" aria-label="Probability estimates">
+    <div class="pp-prob-row">
+      <span class="pp-prob-label">P(phishing)</span>
+      <span id="pp-prob-phishing-value" class="pp-prob-value pp-prob-value--phishing">—</span>
+    </div>
+    <div class="pp-prob-row pp-prob-row--muted">
+      <span class="pp-prob-label">P(legitimate)</span>
+      <span id="pp-prob-legit-value" class="pp-prob-value">—</span>
+    </div>
+    <div id="pp-prob-bar" class="pp-prob-bar" role="img" aria-label="Estimated phishing probability">
+      <div id="pp-prob-bar-phishing" class="pp-bar-phishing"></div>
+      <div id="pp-prob-bar-legitimate" class="pp-bar-legitimate"></div>
+      <span id="pp-threshold-marker" class="pp-threshold-marker" title="Your flag threshold"></span>
+    </div>
+  </section>
+
+  <section class="pp-current-url-wrap" aria-label="Current URL">
+    <span class="pp-section-label">Current URL</span>
+    <p id="pp-current-url" class="pp-current-url" title="">—</p>
+  </section>
+
+  <section id="pp-signals-section" class="pp-signals" aria-label="Notable signals in this URL">
+    <h2 class="pp-section-title">Notable signals in this URL</h2>
+    <ul id="pp-signals-list" class="pp-chip-list"></ul>
+    <p id="pp-signals-empty" class="pp-empty" hidden>No notable signals.</p>
+    <button id="pp-signals-more-btn" class="pp-more-btn" type="button" hidden>Show all signals</button>
+  </section>
+
+  <section class="pp-threshold" aria-label="Flag threshold">
+    <div class="pp-threshold-head">
+      <label for="pp-threshold-input">Flag threshold</label>
+      <output id="pp-threshold-value" for="pp-threshold-input">50%</output>
+    </div>
+    <input id="pp-threshold-input" type="range" min="5" max="95" step="5" value="50"
+           aria-valuetext="50 percent">
+    <p id="pp-threshold-hint" class="pp-hint">
+      URLs at or above this probability are treated as suspicious.
+    </p>
+  </section>
+
+  <section id="pp-scan-section" class="pp-scan" aria-label="Links on this page">
+    <div class="pp-scan-head">
+      <h2 class="pp-section-title">Links on this page</h2>
+      <button id="pp-scan-btn" class="pp-scan-btn" type="button">Scan page links</button>
+    </div>
+    <p id="pp-scan-summary" class="pp-scan-summary" aria-live="polite">Link scan has not run yet.</p>
+    <ul id="pp-suspicious-list" class="pp-link-list"></ul>
+    <p id="pp-scan-empty" class="pp-empty" hidden>No suspicious links at this threshold.</p>
+    <button id="pp-scan-more-btn" class="pp-more-btn" type="button" hidden>+ more suspicious links</button>
+  </section>
+
+  <footer class="pp-footer">
+    <p>Local lexical model — an estimate, not a guarantee. Scores never leave this browser.</p>
+  </footer>
+
+  <script src="messages.js"></script>
+  <script src="constants.js"></script>
+  <script src="features.js"></script>
+  <script src="model-data.js"></script>
+  <script src="model.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+/* Warn-only page highlights: outline + tint never hide or move page content. */
+.pp-suspicious-link {
+  outline: 2px solid #d55e00 !important;
+  outline-offset: 1px;
+  background: rgba(213, 94, 0, 0.14) !important;
+}
+
+.pp-suspicious-link:focus-visible {
+  outline-color: #0072b2 !important;
+}
+
+.pp-link-badge {
+  display: inline-block;
+  margin-left: 0.35em;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  background: #9c4a00;
+  color: #ffffff;
+  font: 600 11px/1.6 system-ui, sans-serif;
+  vertical-align: middle;
+  pointer-events: none;
+}
