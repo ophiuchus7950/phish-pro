@@ -45,9 +45,13 @@ on grouped out-of-fold probabilities):
 
 - all 8,000 rows of `data/phishpro_urls.csv` (PhishTank + Tranco, see the
   repo README for provenance), plus
-- synthetic phishing URLs and synthetic legitimate URLs containing paths
-  (path-less synthetic legitimate URLs are excluded: the real legitimate set
-  is already root-only, and synthetic roots would deepen that bias).
+- all 7,724 synthetic URLs (seed 42), plus
+- 4,000 shape-augmented legitimate URLs: each real legitimate root with a
+  generated path shape appended (19,724 rows total). The real legitimate set
+  is root-only, so without augmentation the model learns
+  "legitimate = no path" and flags ordinary deep links; the augmented rows
+  break that shortcut (legitimate probe URLs that previously scored >90%
+  phishing now score <20%).
 
 JavaScript reproduces the Python `FeatureExtractor` exactly — verified by a
 34-URL corpus harness comparing every feature value bit-for-bit plus
@@ -61,11 +65,13 @@ keywords, TLDs) is regenerated at the same time.
   Expect false positives on unusual-but-legitimate URLs (long paths,
   login-looking paths on unknown domains) and false negatives on phishing
   hosted on compromised legitimate domains.
-- Trained mostly on root-only legitimate URLs, mitigated — not eliminated —
-  by the synthetic path-bearing augmentation. Some legitimate deep-link
-  URLs (e.g. large code-hosting/project paths) still score as phishing.
-  Treat high scores as "inspect before entering credentials", and low scores
-  as weak evidence, not safety guarantees.
+- On a grouped-domain holdout of the training mixture the model reaches
+  ~89% accuracy / 0.94 PR-AUC and catches only ~69% of real phishing at the
+  default 0.5 threshold — many real phishing URLs are lexically
+  near-identical to legitimate ones. URL shorteners are flagged as a known
+  suspicious pattern, so a benign short link will flag too. Treat high
+  scores as "inspect before entering credentials", and low scores as weak
+  evidence, not safety guarantees.
 - Scores up to 300 unique links per page, top-level frame only, http/https
   only. The toolbar badge relays counts via the background worker; the
   extension cannot (and does not try to) stop navigation to a bad link.

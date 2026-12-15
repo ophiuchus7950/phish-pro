@@ -1,11 +1,12 @@
 """Export the browser-extension model (extension/model.json + generated JS twins).
 
-Training recipe (chosen by experiment, see extension/README.md limitations):
-ALL real rows from data/phishpro_urls.csv + ALL synthetic phishing URLs +
-synthetic legitimate URLs that contain a path. Legitimate root-only URLs are
-excluded from the synthetic part because the real legitimate set is already
-root-only (Tranco origins); adding synthetic roots would teach
-"no path = legitimate" even harder. A plain LogisticRegression pipeline is
+Training recipe (chosen by experiment, best probe/shift trade-off): ALL real
+rows from data/phishpro_urls.csv + ALL synthetic URLs (seed 42) + 4,000
+shape-augmented legitimate URLs (each Tranco root with one generated path
+shape appended, seed 789). The plain real-only recipe learns
+"has a path => phishing" because every real legitimate URL is a bare root;
+the shape augmentation is what prevents that shortcut. A plain
+LogisticRegression pipeline is
 fit on all data, then a single Platt sigmoid is fitted on grouped
 out-of-fold probabilities (CalibratedClassifierCV's per-fold estimators
 cannot be represented by one coefficient set, so one calibrator keeps the
@@ -20,9 +21,10 @@ Outputs (written atomically via temp file + replace):
 
 import json
 import os
+import random
+import string
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
 
 import numpy as np
 from sklearn.base import clone
@@ -47,23 +49,78 @@ EXT_DIR = ROOT / "extension"
 DATA_CSV = ROOT / "data" / "phishpro_urls.csv"
 
 
+_SHAPE_WORDS = [
+    "guide", "manual", "article", "story", "product", "widget", "tutorial",
+    "reference", "topic", "chapter", "settings", "profile", "details",
+    "reviews", "catalog", "library", "news", "help", "item", "page",
+    "world", "report",
+]
+
+
+def _shape_path(rng):
+    """One generated legitimate-looking path shape (seeded, deterministic)."""
+    def w():
+        return rng.choice(_SHAPE_WORDS)
+
+    def alnum(k):
+        alphabet = string.ascii_lowercase + string.digits
+        return "".join(rng.choice(alphabet) for _ in range(k))
+
+    shape = rng.randrange(12)
+    if shape == 0:
+        return f"/{w()}/{w()}-{w()}"
+    if shape == 1:
+        return f"/{w()}/{rng.randint(10**7, 10**8 - 1)}/{w()}"
+    if shape == 2:
+        return f"/itm/{rng.randint(10**11, 10**12 - 1)}"
+    if shape == 3:
+        return f"/news/articles/{alnum(8)}"
+    if shape == 4:
+        return f"/questions/{rng.randint(10**6, 10**8 - 1)}/how-to-{w()}-{w()}"
+    if shape == 5:
+        return f"/docs/{w()}/{w()}.html"
+    if shape == 6:
+        return f"/{w()}/{w()}.html"
+    if shape == 7:
+        return f"/watch?v={alnum(11)}"
+    if shape == 8:
+        return f"/search?q={w()}+{w()}"
+    if shape == 9:
+        return f"/{w()}-{w()}-{rng.randint(1000, 9999)}.html"
+    if shape == 10:
+        return f"/dp/{alnum(10).upper()}"
+    return f"/blog/{rng.randint(2020, 2026)}/{w()}-{w()}-{w()}"
+
+
 def build_training_mix():
-    """Return (urls, labels): all real rows + synth phishing + synth legit-with-path."""
+    """Real rows + all synthetic rows + Tranco roots with generated paths."""
     real_urls, real_labels = load_csv_dataset(DATA_CSV)
     generator = DatasetGenerator(seed=Config.RANDOM_SEED)
     synth_urls, synth_labels = generator.generate_dataset()
-    urls = list(real_urls)
-    labels = list(real_labels)
-    stats = {"real": len(real_urls), "synth_phishing": 0, "synth_legit_with_path": 0}
-    for url, label in zip(synth_urls, synth_labels, strict=True):
-        if label == 1:
-            urls.append(url)
-            labels.append(label)
-            stats["synth_phishing"] += 1
-        elif urlparse(url).path not in ("", "/"):
-            urls.append(url)
-            labels.append(label)
-            stats["synth_legit_with_path"] += 1
+    rng = random.Random(789)
+    shape_urls = [
+        url.rstrip("/") + _shape_path(rng)
+        for url, label in zip(real_urls, real_labels, strict=True)
+        if label == 0
+    ]
+    merged = {}
+    for url, label in zip(
+        [*real_urls, *synth_urls, *shape_urls],
+        [*real_labels, *synth_labels, *([0] * len(shape_urls))],
+        strict=True,
+    ):
+        if url in merged and merged[url] != int(label):
+            continue  # conflicting duplicate: drop
+        merged[url] = int(label)
+    items = list(merged.items())
+    random.Random(42).shuffle(items)
+    urls = [url for url, _ in items]
+    labels = [label for _, label in items]
+    stats = {
+        "real": len(real_urls),
+        "synthetic": len(synth_urls),
+        "shape_legit": len(shape_urls),
+    }
     return urls, np.asarray(labels), stats
 
 
@@ -130,8 +187,8 @@ def main():
         "formatVersion": 1,
         "modelType": "logistic-regression",
         "trainedOn": (
-            "data/phishpro_urls.csv (all rows) + synthetic phishing + "
-            "synthetic legitimate-with-path (scripts/export_extension_model.py)"
+            "data/phishpro_urls.csv (all rows) + synthetic seed 42 (all) + "
+            "shape-augmented legitimate seed 789 (scripts/export_extension_model.py)"
         ),
         "featureNames": list(Config.FEATURE_NAMES),
         "scaler": {
